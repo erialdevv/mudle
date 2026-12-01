@@ -1,3 +1,4 @@
+import json
 import logging
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError, OperationalError, InterfaceError
@@ -42,11 +43,18 @@ def _map_db_error(db_error: SQLAlchemyError) -> AppError:
     return InternalError()
 
 
+def _serialize_params(params: dict) -> dict:
+    """psycopg 3 no adapta `dict` por sí solo. este metodo es para transformar los dict
+    a un formato de tipo JSON
+    """
+    return {k: json.dumps(v) if isinstance(v, dict) else v for k, v in params.items()}
+
+
 async def execute_sp(statement: str, success_msg: str, conn, /, **data) -> dict:
     """Ejecuta un procedimiento almacenado. Si falla, lanza un AppError."""
     try:
         parameters = ", ".join(f":{key}" for key in data)
-        await conn.execute(text(f"CALL {statement}({parameters})"), data)
+        await conn.execute(text(f"CALL {statement}({parameters})"), _serialize_params(data))
         return {"msg": success_msg}
 
     except SQLAlchemyError as db_error:
@@ -64,13 +72,14 @@ async def execute_query(sql: str, conn, /, all_rows: bool = False, **params) -> 
     Decidir si "sin filas" es un error (404, 401...) es responsabilidad del servicio.
     """
     try:
-        result = await conn.execute(text(sql), params)
+        result = await conn.execute(text(sql), _serialize_params(params))
 
         if all_rows:
             rows: list[dict] = [dict(row) for row in result.mappings()]
             return rows or None
 
         row = result.mappings().first()
+        #Da None cuando no devolvio nada la sentencia
         return dict(row) if row else None
 
     except SQLAlchemyError as db_error:

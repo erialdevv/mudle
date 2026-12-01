@@ -95,3 +95,5 @@ async def router_logout(response: Response, conn: DbConn, data_refresh_token=Dep
     )
 
     return {"status": True, "msg": result["msg"]}
+
+

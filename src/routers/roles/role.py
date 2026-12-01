@@ -1,19 +1,23 @@
-from fastapi import APIRouter, status, Depends, Query, Path
+from fastapi import APIRouter, status, Depends, Query, Path,HTTPException
 import uuid
 from typing import Optional
 from schemas.roles.responses import RoleRequest
 from schemas.general.responses import error_responses
 from repositories.general.util import DB_ERROR_CODES
 from schemas.general.responses import BaseResponse
-from schemas.roles.responses import RoleReadResponse, RoleListResponse
+from schemas.roles.responses import(
+    RoleReadResponse, RoleListResponse,
+    RoleUpdateResponse, RoleUpdateRequest
+)
+
 from db.connection import DbConn
 from core.permissions.service_permissions import validate_permissions
 from core.permissions.bitmask_engine import SystemModules, ActionsPermissions
 from services.roles.roles import (
-    service_save_roles, 
-    service_get_roles_me, 
-    service_get_all_roles, 
-    service_get_roles
+    service_save_roles,service_get_roles_me, 
+    service_get_all_roles,service_get_roles,
+    service_canceled_roles,
+    service_update_roles
 )
 router=APIRouter(
     prefix="/role",
@@ -92,3 +96,47 @@ async def router_get_role_user(
     result:dict=await service_get_roles(conn,user_code=user_code)
     
     return {"status":True,"msg":result["msg"],"detail":result["detail"]}
+
+@router.patch(
+    "/canceled/{role_code}",
+    response_model=BaseResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Anulación de rol",
+    responses=error_responses(404, 409)
+)
+async def router_canceled_role(
+    conn:DbConn,
+    role_code: uuid.UUID = Path(..., description="Código (UUID) de rol a anular"),
+    token_data: dict = Depends(validate_permissions(SystemModules.ROLES, ActionsPermissions.PERM_DELETE))
+):
+    result: dict = await service_canceled_roles(conn, role_code, token_data["code"])
+
+    return {"status": True, "msg": result["msg"]}
+
+@router.patch(
+    "/update/{role_code}",
+    response_model=RoleUpdateResponse,
+    summary="Endpoint para actualización de roles",
+    status_code=status.HTTP_200_OK,
+    responses=error_responses(*DB_ERROR_CODES, 404, 409)
+)
+async def router_update_role(
+    conn:DbConn,
+    body: RoleUpdateRequest = ...,
+    role_code: uuid.UUID = Path(..., description="Código (UUID) de rol a actualizar"),
+    token_data: dict = Depends(validate_permissions(SystemModules.ROLES, ActionsPermissions.PERM_UPDATE))
+):
+    data: dict = body.model_dump(exclude_unset=True)
+    if not data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Debe enviar al menos un campo para actualizar."
+        )
+
+    # El código viaja por la URL, el editor y el pcid vienen del token
+    data["p_codigo"] = role_code
+    data["p_editado_por"] = token_data["code"]
+    data["pcid"] = token_data["pcid"]
+
+    result:dict=await service_update_roles(conn,**data)
+    return {"status": True, "msg": result["msg"]}

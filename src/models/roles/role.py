@@ -1,7 +1,6 @@
 from models.base_entity import BaseEntity
 import uuid
 from datetime import datetime
-import json
 
 def verify_length(value:str|None):
     if value and value.strip():
@@ -61,4 +60,4 @@ class Role(BaseEntity):
                 raise ValueError(f"[VERSION]: La version del rol ingresada debe ser mayor a 0")
             
         if permissions!=None:
-            self.permissions=json.dumps(permissions)
+            self.permissions=permissions

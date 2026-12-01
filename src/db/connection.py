@@ -26,7 +26,5 @@ async def get_db() -> AsyncIterator[AsyncConnection]:
         yield conn
 
 
-# scope="function": el commit/rollback ocurre al terminar el endpoint y ANTES de enviar la respuesta.
-# Sin esto, el commit se haría después de responder y el cliente podría leer datos aún no confirmados.
-# FastAPI cachea la dependencia por petición: todo lo que la use comparte la misma conexión/transacción.
+
 DbConn = Annotated[AsyncConnection, Depends(get_db, scope="function")]

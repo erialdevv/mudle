@@ -26,7 +26,6 @@ def validate_permissions(
             raise UnauthorizedError("Los permisos de tu rol cambiaron; renueva la sesión.")
         
         
-        
         map_mask_bits: dict = perm_data["mask_bits"]
 
         # Máscara de usuario para el modulo requerido
