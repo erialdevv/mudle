@@ -140,7 +140,7 @@ async def service_update_roles(conn, **data):
     if role_masks_db is None:
         raise NotFoundError("El rol no tiene permisos una mascara de permisos asignada.")
     
-    new_role_mask:dict=role.permissions|role_masks_db
+    new_role_mask:dict=role_masks_db|role.permissions
     
     sp_parameters: dict = {
         "p_codigo": role.code,
