@@ -26,7 +26,7 @@ async def repo_get_all_roles(conn,**data):
         **data
     )
 
-async def repo_get_roles(conn,**data):
+async def repo_get_roles_user(conn,**data):
     return await execute_function(
         "fn_obtener_rol_por_codigo_usuario",
         "Rol encontrado correctamente",
@@ -62,7 +62,8 @@ async def repo_get_permissions_by_code(conn, role_code: uuid.UUID) -> dict | Non
     return await execute_query(
         """
         SELECT
-            r.permissions::jsonb AS mask_bits
+            r.permissions::jsonb AS mask_bits,
+            r.anulado AS voided
         FROM sis_roles AS r
         WHERE r.codigo = :role_code
           AND r.anulado = FALSE

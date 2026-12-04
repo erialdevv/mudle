@@ -15,7 +15,7 @@ from core.permissions.service_permissions import validate_permissions
 from core.permissions.bitmask_engine import SystemModules, ActionsPermissions
 from services.roles.roles import (
     service_save_roles,service_get_roles_me, 
-    service_get_all_roles,service_get_roles,
+    service_get_all_roles,service_get_roles_user,
     service_canceled_roles,
     service_update_roles
 )
@@ -93,7 +93,7 @@ async def router_get_role_user(
     user_code: uuid.UUID = Path(..., description="Código (UUID) del usuario a consultar"),
     token_data: dict = Depends(validate_permissions(SystemModules.ROLES, ActionsPermissions.PERM_READ))
 ):
-    result:dict=await service_get_roles(conn,user_code=user_code)
+    result:dict=await service_get_roles_user(conn,user_code=user_code)
     
     return {"status":True,"msg":result["msg"],"detail":result["detail"]}
 

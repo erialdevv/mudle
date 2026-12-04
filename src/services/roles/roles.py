@@ -8,11 +8,10 @@ from repositories.roles.roles import (
     repo_insert_roles, 
     repo_get_roles_me, 
     repo_get_all_roles, 
-    repo_get_roles,
+    repo_get_roles_user,
     repo_get_role_by_code,
     repo_canceled_roles,
-    repo_update_roles,
-    repo_get_permissions_by_code
+    repo_update_roles
 )
 from db.redis_client import redis_client
 from core.permissions.permission_cache import invalidate_role
@@ -87,13 +86,13 @@ async def service_get_all_roles(conn, page: int, limit: int, search: str | None,
 
     return {"msg": result["msg"], "detail": items, "pagination": pagination}
 
-async def service_get_roles(conn, user_code:uuid.UUID):
+async def service_get_roles_user(conn, user_code:uuid.UUID):
     
     sp_parameters:dict={
         "user_code":user_code
     }
     
-    result:dict=await repo_get_roles(conn,**sp_parameters)
+    result:dict=await repo_get_roles_user(conn,**sp_parameters)
     data:dict|None=result["data"]
 
     if data is None:
@@ -136,23 +135,17 @@ async def service_update_roles(conn, **data):
         permissions=data.get("p_permissions")
     )
 
-    role_masks_db: dict | None = (await repo_get_permissions_by_code(conn,role_code=role.code))["mask_bits"]
-    if role_masks_db is None:
-        raise NotFoundError("El rol no tiene permisos una mascara de permisos asignada.")
-    
-    new_role_mask:dict=role_masks_db|role.permissions
-    
     sp_parameters: dict = {
         "p_codigo": role.code,
         "p_editado_por": role.edited_by,
         "p_nombre": role.name,
-        "p_permissions":new_role_mask
+        "p_permissions": role.permissions
     }
-    
+
     result: dict = await repo_update_roles(conn, **sp_parameters)
 
     if result["data"] is None:
-
+        #consulta únicamente para informar la causa.
         role_db: dict | None = (await repo_get_role_by_code(conn, p_codigo=role.code))["data"]
 
         if role_db is None:
@@ -161,8 +154,6 @@ async def service_update_roles(conn, **data):
             raise ConflictError("El rol se encuentra anulado y no puede modificarse.")
         raise BadRequestError("No se realizaron cambios porque los datos enviados son iguales a los actuales.")
 
-
     await invalidate_role(redis_client, result["data"]["id"])
 
     return {"msg": result["msg"]}
-
