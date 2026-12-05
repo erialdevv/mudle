@@ -1,6 +1,8 @@
 from pydantic import BaseModel, EmailStr, Field, TypeAdapter, ValidationError, field_validator
 from schemas.general.responses import DataResponse, BaseResponse
 email_adapter = TypeAdapter(EmailStr)
+import re
+from core.security.password import validate_pattern
 
 class LoginRequest(BaseModel):
     email: EmailStr
@@ -21,6 +23,13 @@ class LoginRequest(BaseModel):
     def validate_password(v: str) -> str:
         if not v or not v.strip():
             raise ValueError("No se ingresó la contraseña")
+        
+        if not validate_pattern(v):
+            raise ValueError(
+                "La contraseña debe tener entre 8 y 128 caracteres e incluir al menos una letra mayúscula, "
+                "una minúscula, un número y un carácter especial (!@#$%^&*()-_=+[]{}|;:,.<>?)."
+            )
+            
         return v
 
 class LoginDetail(BaseModel):

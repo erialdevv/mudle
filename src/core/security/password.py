@@ -1,9 +1,23 @@
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from db.config import HashConfig
+import re
 
 ph = PasswordHasher(time_cost=HashConfig.time_cost, memory_cost=HashConfig.memory_cost, parallelism=HashConfig.parallelism)
 
+#"^$" asegura que se valide todo el texto de principio a fin
+#(?=.*[A-ZÁÉÍÓÚÜÑ]) almenos un caracter en mayuscula
+#(?=.*[a-záéíóúüñ]) almenos un caracter en minuscula
+#(?=.*\d)    almenos un numero
+#(?=.*[!@#$%^&*()\-_=+\[\]{}|;:,.<>?]) almenos un caracter especial
+#.{8,128}
+PATTERN = r"^(?=.*[A-ZÁÉÍÓÚÜÑ])(?=.*[a-záéíóúüñ])(?=.*\d)(?=.*[!@#$%^&*()\-_=+\[\]{}|;:,.<>?]).{8,128}$"
+
+
+
+def validate_pattern(password:str)->str:
+    return bool(re.match(PATTERN,password))
+         
 def hash_password(password: str) -> str:
     return ph.hash(password)
 
