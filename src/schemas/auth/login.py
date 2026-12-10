@@ -1,6 +1,6 @@
 from pydantic import BaseModel, EmailStr, Field, TypeAdapter, ValidationError, field_validator
 from schemas.general.responses import DataResponse, BaseResponse
-email_adapter = TypeAdapter(EmailStr)
+
 import re
 from core.security.password import validate_pattern
 
@@ -8,27 +8,23 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str
     
-    @field_validator("email")
-    @staticmethod
-    def validate_email(v: str) -> str:
-        if not v or not v.strip():
-            raise ValueError("No se ingresó el correo electrónico")
-        try:
-            return email_adapter.validate_python(v.strip())
-        except ValidationError:
+    @field_validator("email", mode="before")
+    @classmethod
+    def validate_email(cls,v: object) -> object:
+        if isinstance(v, str):
+            if not v or not v.strip():
+                raise ValueError("No se ingresó el correo electrónico")
+            
+            return v.strip().lower()
+        else:
             raise ValueError("El formato del correo electrónico no es válido")
+            
 
     @field_validator("password")
-    @staticmethod
+    @classmethod
     def validate_password(v: str) -> str:
         if not v or not v.strip():
             raise ValueError("No se ingresó la contraseña")
-        
-        if not validate_pattern(v):
-            raise ValueError(
-                "La contraseña debe tener entre 8 y 128 caracteres e incluir al menos una letra mayúscula, "
-                "una minúscula, un número y un carácter especial (!@#$%^&*()-_=+[]{}|;:,.<>?)."
-            )
             
         return v
 
@@ -49,7 +45,7 @@ class RefreshResponse(DataResponse[RefreshDetail]):
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
     @field_validator("email")
-    @staticmethod
+    @classmethod
     def validate_email(v: str) -> str:
             if not v or not v.strip():
                 raise ValueError("No se ingresó el correo electrónico")
@@ -66,8 +62,15 @@ class ResetPasswordRequest(BaseModel):
     new_password:str
     
     @field_validator("password")
-    @staticmethod
+    @classmethod
     def validate_password(v: str) -> str:
         if not v or not v.strip():
             raise ValueError("No se ingresó la contraseña")
+        
+        if not validate_pattern(v):
+            raise ValueError(
+                "La contraseña debe tener entre 8 y 128 caracteres e incluir al menos una letra mayúscula, "
+                "una minúscula, un número y un carácter especial (!@#$%^&*()-_=+[]{}|;:,.<>?)."
+            )
+            
         return v

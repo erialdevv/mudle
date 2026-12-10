@@ -38,3 +38,6 @@ def verify_password(password: str, db_hash: str) -> dict:
             "status": False,
             "msg": "Authentication error."
         }
+
+def core_hash_token_secret(token:str):
+    return ph.hash(token)

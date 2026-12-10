@@ -9,3 +9,4 @@ redis_client=redis.from_url(
 
 async def get_redis()->redis.Redis:
     return redis_client
+
